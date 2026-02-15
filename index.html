@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SL Estimator Pro V9</title>
+    <link rel="manifest" href="manifest.json">
+    
+    <link rel="icon" type="image/jpeg" href="https://files.catbox.moe/qphupo.jpeg">
+
+    <meta name="theme-color" content="#0f172a">
+    <style>
+        :root {
+            --bg-dark: #0f172a; --bg-card: #1e293b; --accent: #f59e0b;
+            --text-main: #f8fafc; --text-muted: #94a3b8; --border: #334155;
+            --success: #10b981; --font-stack: 'Inter', system-ui, sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+        body { background: var(--bg-dark); color: var(--text-main); font-family: var(--font-stack); padding-bottom: 120px; -webkit-tap-highlight-color: transparent; }
+        
+        /* Header */
+        header { background: #020617; padding: 15px; border-bottom: 2px solid var(--accent); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        h1 { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.5px; }
+        h1 span { color: var(--accent); background: rgba(245, 158, 11, 0.1); padding: 2px 6px; border-radius: 4px; font-size: 0.8em; }
+        select.lang-switch { background: var(--bg-card); color: #fff; border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-weight: 600; }
+
+        /* Navigation */
+        nav { display: flex; background: var(--bg-card); overflow-x: auto; border-bottom: 1px solid var(--border); padding: 0 5px; scrollbar-width: none; }
+        nav::-webkit-scrollbar { display: none; }
+        nav button { flex: 0 0 auto; min-width: 80px; background: none; border: none; padding: 15px 10px; color: var(--text-muted); font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; transition: 0.2s; font-size: 0.9rem; }
+        nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+        nav button i { display: block; font-size: 1.2rem; margin-bottom: 4px; } 
+
+        /* Layout */
+        main { padding: 15px; max-width: 800px; margin: 0 auto; }
+        .tab-content { display: none; animation: slideUp 0.3s ease-out; }
+        .tab-content.active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Components */
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .section-title { color: var(--accent); margin-bottom: 20px; font-size: 1.1rem; border-bottom: 1px dashed var(--border); padding-bottom: 10px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        
+        /* Inputs */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 8px; color: var(--text-muted); font-size: 0.85rem; font-weight: 500; }
+        input, select { width: 100%; padding: 12px; background: #0f172a; border: 1px solid var(--border); color: #fff; border-radius: 10px; font-size: 1rem; transition: 0.2s; }
+        input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2); }
+        
+        .row { display: flex; gap: 12px; }
+        .col { flex: 1; }
+
+        /* Rate Grid */
+        .rate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .rate-card { background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid var(--border); }
+        .rate-card h4 { color: #e2e8f0; margin-bottom: 12px; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; }
+        .rate-card h4::before { content: ''; width: 4px; height: 16px; background: var(--accent); border-radius: 2px; display: block; }
+
+        /* Action Elements */
+        .btn-primary { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--accent), #ea580c); color: #fff; border: none; border-radius: 10px; font-weight: 700; font-size: 1rem; cursor: pointer; margin-top: 15px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3); transition: transform 0.1s; }
+        .btn-primary:active { transform: scale(0.98); }
+        
+        .toggle-wrapper { display: flex; align-items: center; gap: 12px; margin: 15px 0; padding: 12px; background: #151f32; border-radius: 10px; cursor: pointer; border: 1px solid transparent; }
+        .toggle-wrapper:hover { border-color: var(--border); }
+        input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+
+        /* Results Area */
+        .result-box { background: #020617; border: 1px solid var(--border); border-radius: 12px; margin-top: 25px; display: none; overflow: hidden; }
+        .result-header { background: #334155; padding: 12px 15px; font-weight: 700; display: flex; justify-content: space-between; font-size: 0.95rem; color: #fff; }
+        .result-body { padding: 5px 0; }
+        .result-row { display: flex; justify-content: space-between; padding: 10px 15px; border-bottom: 1px solid #1e293b; font-size: 0.9rem; align-items: center; }
+        .result-row:last-child { border-bottom: none; }
+        .cost { color: var(--success); font-family: 'Courier New', monospace; font-weight: 700; font-size: 1rem; }
+        .res-label { display: flex; flex-direction: column; }
+        .res-sub { font-size: 0.75rem; color: #64748b; }
+
+        /* Footer */
+        .sticky-footer { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(10px); border-top: 1px solid var(--border); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; z-index: 999; box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .grand-total { font-size: 1.4rem; font-weight: 800; color: var(--accent); text-shadow: 0 0 20px rgba(245, 158, 11, 0.2); }
+
+        @media (max-width: 600px) {
+            .rate-grid { grid-template-columns: 1fr; }
+            h1 { font-size: 1rem; }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+
+<header>
+    <h1>ESTIMATOR <span>PRO</span></h1>
+    <select class="lang-switch" id="langSelect" onchange="app.changeLanguage()">
+        <option value="si">සිංහල</option>
+        <option value="en">English</option>
+        <option value="ta">தமிழ்</option>
+    </select>
+</header>
+
+<nav>
+    <button onclick="app.tab('settings')" id="nav_rates" data-t="nav_data" style="color:var(--accent)">දත්ත (Data)</button>
+    <button onclick="app.tab('concrete')" id="nav_conc" class="active" data-t="nav_conc">කොන්ක්‍රීට්</button>
+    <button onclick="app.tab('wall')" id="nav_wall" data-t="nav_wall">බිත්ති</button>
+    <button onclick="app.tab('roof')" id="nav_roof" data-t="nav_roof">වහලය</button>
+    <button onclick="app.tab('finish')" id="nav_finish" data-t="nav_finish">නිමාව</button>
+</nav>
+
+<main>
+
+    <div id="settings" class="tab-content">
+        <div class="card">
+            <h2 class="section-title"><span data-t="t_rates">වෙළඳපොල මිළ ගණන්</span> <small style="font-size:0.7rem; color:#64748b" data-t="t_edit_msg">(සියල්ල වෙනස් කළ හැක)</small></h2>
+            
+            <div class="rate-card">
+                <h4 data-t="sub_mat">මූලික අමුද්‍රව්‍ය (Materials)</h4>
+                <div class="rate-grid">
+                    <div class="form-group"><label data-t="l_cement">සිමෙන්ති (50kg)</label><input type="number" id="rp_cement" value="2300"></div>
+                    <div class="form-group"><label data-t="l_sand">වැලි (කියුබ් 1)</label><input type="number" id="rp_sand" value="18000"></div>
+                    <div class="form-group"><label data-t="l_metal">ගල් (කියුබ් 1)</label><input type="number" id="rp_metal" value="16000"></div>
+                    <div class="form-group"><label data-t="l_rubble">කළු ගල් (Rubble) - කියුබ්</label><input type="number" id="rp_rubble" value="12000"></div>
+                </div>
+            </div>
+
+            <div class="rate-card">
+                <h4 data-t="sub_wall">ගඩොල් සහ බ්ලොක් ගල්</h4>
+                <div class="rate-grid">
+                    <div class="form-group"><label data-t="l_clay_brick">මැටි ගඩොල් (කැට 1)</label><input type="number" id="rp_brick_clay" value="35"></div>
+                    <div class="form-group"><label data-t="l_cem_block">සිමෙන්ති බ්ලොක් (කැට 1)</label><input type="number" id="rp_brick_cem" value="160"></div>
+                </div>
+            </div>
+
+            <div class="rate-card" style="border-color:var(--accent);">
+                <h4 data-t="sub_steel">යකඩ කම්බි (කූරක් - 6m)</h4>
+                <div class="rate-grid">
+                    <div class="form-group"><label>6mm (R/M.Steel)</label><input type="number" id="rp_st_6" value="650"></div>
+                    <div class="form-group"><label>10mm (Tor)</label><input type="number" id="rp_st_10" value="1600"></div>
+                    <div class="form-group"><label>12mm (Tor)</label><input type="number" id="rp_st_12" value="2400"></div>
+                    <div class="form-group"><label>16mm (Tor)</label><input type="number" id="rp_st_16" value="4200"></div>
+                    <div class="form-group"><label>20mm (Tor)</label><input type="number" id="rp_st_20" value="6500"></div>
+                    <div class="form-group"><label>25mm (Tor)</label><input type="number" id="rp_st_25" value="10500"></div>
+                </div>
+            </div>
+
+            <div class="rate-card">
+                <h4 data-t="sub_fin">වහලය සහ නිමාව</h4>
+                <div class="rate-grid">
+                    <div class="form-group"><label data-t="l_sheet_p">ෂීට් (අඩියක මිල)</label><input type="number" id="rp_sheet_ft" value="450"></div>
+                    <div class="form-group"><label data-t="l_timber">දැව (ලී) - අඩියක්</label><input type="number" id="rp_timber_ft" value="350"></div>
+                    <div class="form-group"><label data-t="l_paint">තීන්ත (ලීටර් 1)</label><input type="number" id="rp_paint_l" value="2800"></div>
+                    <div class="form-group"><label data-t="l_tile">ටයිල් (වර්ග අඩියක්)</label><input type="number" id="rp_tile_sq" value="450"></div>
+                </div>
+            </div>
+
+            <div class="rate-card">
+                <h4 data-t="sub_labor">වැඩ කුලී (Labor Rates)</h4>
+                <div class="rate-grid">
+                    <div class="form-group"><label data-t="lab_conc">කොන්ක්‍රීට් (කියුබ් 1)</label><input type="number" id="rl_conc" value="3500"></div>
+                    <div class="form-group"><label data-t="lab_mason">බිත්ති (වර්ග අඩිය)</label><input type="number" id="rl_mason" value="80"></div>
+                    <div class="form-group"><label data-t="lab_plaster">කපරාදු (වර්ග අඩිය)</label><input type="number" id="rl_plaster" value="70"></div>
+                    <div class="form-group"><label data-t="lab_roof">වහලය (වර්ග අඩිය)</label><input type="number" id="rl_roof" value="150"></div>
+                    <div class="form-group"><label data-t="lab_tile">ටයිල් (වර්ග අඩිය)</label><input type="number" id="rl_tile" value="160"></div>
+                </div>
+            </div>
+            
+            <button class="btn-primary" onclick="location.reload()" style="background:#ef4444; margin-bottom:10px;" data-t="btn_reset">දත්ත මුල සිට සකසන්න (Reset)</button>
+            <button class="btn-primary" onclick="app.tab('concrete')" style="background:#334155" data-t="btn_done">සුරකින්න (Save)</button>
+        </div>
+    </div>
+
+    <div id="concrete" class="tab-content active">
+        <div class="card">
+            <h2 class="section-title" data-t="t_conc">කොන්ක්‍රීට් ගණනය</h2>
+            <div class="form-group"><label data-t="l_type">වර්ගය</label>
+                <select id="c_type" onchange="app.uiUpdate()">
+                    <option value="slab" data-t="opt_slab">Slab (ස්ලැබ්)</option>
+                    <option value="beam" data-t="opt_beam">Beam/Column (බීම්/කණු)</option>
+                    <option value="base" data-t="opt_base">Base (පාදම)</option>
+                </select>
+            </div>
+            
+            <div class="row">
+                <div class="col form-group"><label data-t="l_len">දිග (අඩි)</label><input type="number" id="c_len" placeholder="0"></div>
+                <div class="col form-group"><label data-t="l_wid">පළල (අඩි)</label><input type="number" id="c_wid" placeholder="0"></div>
+                <div class="col form-group"><label data-t="l_thick">ඝනකම (අඟල්)</label><input type="number" id="c_th" value="6"></div>
+            </div>
+            
+            <div style="background:#151f32; padding:15px; border-radius:12px; margin-bottom:15px; border:1px dashed #334155;">
+                <label style="color:var(--accent); font-weight:bold; margin-bottom:10px; display:block;" data-t="t_steel">යකඩ කම්බි විස්තර</label>
+                <div class="row">
+                    <div class="col"><label data-t="l_size">කම්බි වර්ගය</label>
+                        <select id="s_size">
+                            <option value="6">6mm</option><option value="10" selected>10mm</option>
+                            <option value="12">12mm</option><option value="16">16mm</option>
+                            <option value="20">20mm</option><option value="25">25mm</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col" id="div_space"><label data-t="l_space">දැලේ පරතරය (අඟල්)</label>
+                        <input type="number" id="s_space" value="6" placeholder="Eg: 6">
+                    </div>
+                    
+                    <div class="col" id="div_bars" style="display:none"><label data-t="l_bars">කම්බි ගණන (NOS)</label><input type="number" id="s_count" value="4"></div>
+                </div>
+            </div>
+
+            <div class="toggle-wrapper"><input type="checkbox" id="c_lab_on" checked><span data-t="chk_labor">වැඩ කුලිය එකතු කරන්න</span></div>
+            <button class="btn-primary" onclick="app.calc('conc')" data-t="btn_calc">ගණනය කරන්න</button>
+            
+            <div id="res_conc" class="result-box">
+                <div class="result-header"><span data-t="res_est">ඇස්තමේන්තුව</span><span id="tot_conc">0.00</span></div>
+                <div class="result-body" id="body_conc"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="wall" class="tab-content">
+        <div class="card">
+            <h2 class="section-title" data-t="t_wall">බිත්ති ගණනය</h2>
+            <div class="form-group"><label data-t="l_area">මුළු බිත්ති වර්ගඵලය (Sq.ft)</label><input type="number" id="w_area" placeholder="Length x Height"></div>
+            <div class="form-group"><label data-t="l_b_type">ගල් වර්ගය</label>
+                <select id="w_type">
+                    <option value="brick" data-t="opt_brick">මැටි ගඩොල් (Red Brick)</option>
+                    <option value="block" data-t="opt_block">සිමෙන්ති බ්ලොක් (Block)</option>
+                </select>
+            </div>
+            
+            <div class="toggle-wrapper"><input type="checkbox" id="w_plas_on" checked><span data-t="chk_plas">කපරාදුව (Plastering)</span></div>
+            <div class="toggle-wrapper"><input type="checkbox" id="w_lab_on" checked><span data-t="chk_labor">වැඩ කුලිය එකතු කරන්න</span></div>
+            
+            <button class="btn-primary" onclick="app.calc('wall')" data-t="btn_calc">ගණනය කරන්න</button>
+            <div id="res_wall" class="result-box"><div class="result-header"><span data-t="res_est">ඇස්තමේන්තුව</span><span id="tot_wall">0.00</span></div><div class="result-body" id="body_wall"></div></div>
+        </div>
+    </div>
+
+    <div id="roof" class="tab-content">
+        <div class="card">
+            <h2 class="section-title" data-t="t_roof">වහලය සහ සිවිලිම</h2>
+            <div class="form-group"><label data-t="l_area">වහලයේ වර්ගඵලය (Sq.ft)</label><input type="number" id="r_area" placeholder="Area"></div>
+            <div class="row">
+                <div class="col"><label data-t="l_sheet_len">ෂීට් එකක දිග (අඩි)</label>
+                    <select id="r_len"><option value="6">6 ft</option><option value="8">8 ft</option><option value="10">10 ft</option><option value="12">12 ft</option></select>
+                </div>
+            </div>
+            <div class="toggle-wrapper"><input type="checkbox" id="r_ceil_on"><span data-t="chk_ceil">සිවිලිම (Ceiling)</span></div>
+            <div class="toggle-wrapper"><input type="checkbox" id="r_lab_on" checked><span data-t="chk_labor">වැඩ කුලිය එකතු කරන්න</span></div>
+            <button class="btn-primary" onclick="app.calc('roof')" data-t="btn_calc">ගණනය කරන්න</button>
+            <div id="res_roof" class="result-box"><div class="result-header"><span data-t="res_est">ඇස්තමේන්තුව</span><span id="tot_roof">0.00</span></div><div class="result-body" id="body_roof"></div></div>
+        </div>
+    </div>
+
+    <div id="finish" class="tab-content">
+        <div class="card">
+            <h2 class="section-title" data-t="t_fin">නිමාව (ටයිල්/තීන්ත)</h2>
+            <div class="form-group"><label data-t="l_area">පොළොවේ/බිත්තියේ වර්ගඵලය (Sq.ft)</label><input type="number" id="f_area"></div>
+            <div class="row">
+                <div class="col"><label data-t="l_t_size">ටයිල් ප්‍රමාණය</label><select id="f_tile_sz"><option value="2x2">2x2</option><option value="2x4">2x4</option><option value="4x4">4x4</option></select></div>
+                <div class="col"><label data-t="l_p_type">තීන්ත</label><select id="f_paint_coat"><option value="2" data-t="opt_2coat">2 Coats</option><option value="3" data-t="opt_3coat">3 Coats</option></select></div>
+            </div>
+            <div class="toggle-wrapper"><input type="checkbox" id="f_lab_on" checked><span data-t="chk_labor">වැඩ කුලිය එකතු කරන්න</span></div>
+            <button class="btn-primary" onclick="app.calc('fin')" data-t="btn_calc">ගණනය කරන්න</button>
+            <div id="res_fin" class="result-box"><div class="result-header"><span data-t="res_est">ඇස්තමේන්තුව</span><span id="tot_fin">0.00</span></div><div class="result-body" id="body_fin"></div></div>
+        </div>
+    </div>
+
+</main>
+
+<div class="sticky-footer">
+    <div>
+        <span data-t="ft_tot" style="color:#94a3b8; font-size:0.75rem; text-transform:uppercase; letter-spacing:1px;">Project Total</span>
+        <div style="font-size:0.7rem; color:#475569;" data-t="ft_note">(Estimated Material + Labor)</div>
+    </div>
+    
+    <button onclick="app.downloadPDF()" style="background:#dc2626; color:white; border:none; padding:8px 15px; border-radius:8px; font-weight:bold; margin-right:10px; cursor:pointer; font-size:0.8rem;">
+        <i style="font-style:normal">⬇</i> PDF
+    </button>
+    <div class="grand-total"><span style="font-size:1rem;color:#64748b">Rs.</span> <span id="g_total">0.00</span></div>
+</div>
+
+
+<script>
+    // === APPLICATION LOGIC ===
+    const app = {
+        lang: 'si',
+        totals: { conc:0, wall:0, roof:0, fin:0 },
+        
+        // Dictionary for Translations (Updated for Full Localization)
+        dict: {
+            si: {
+                nav_data:"දත්ත (Data)", nav_conc:"කොන්ක්‍රීට්", nav_wall:"බිත්ති", nav_roof:"වහලය", nav_finish:"නිමාව",
+                t_rates:"වෙළඳපොල මිළ ගණන්", t_edit_msg:"(සියල්ල වෙනස් කළ හැක)", sub_mat:"මූලික අමුද්‍රව්‍ය", sub_wall:"ගඩොල් සහ බ්ලොක් ගල්", 
+                sub_steel:"යකඩ කම්බි (කූරක් - 6m)", // වෙනස් කරන ලදී
+                sub_fin:"වහලය සහ නිමාව", sub_labor:"වැඩ කුලී (Labor)",
+                l_cement:"සිමෙන්ති (50kg)", l_sand:"වැලි (කියුබ් 1)", l_metal:"ගල් (කියුබ් 1)", l_rubble:"කළු ගල් (Rubble)", l_clay_brick:"මැටි ගඩොල් (කැට 1)", l_cem_block:"සිමෙන්ති බ්ලොක් (කැට 1)",
+                l_sheet_p:"ෂීට් (අඩියක මිල)", l_timber:"දැව (ලී) - අඩියක්", l_paint:"තීන්ත (ලීටර් 1)", l_tile:"ටයිල් (වර්ග අඩියක්)",
+                lab_conc:"කොන්ක්‍රීට් (කියුබ් 1)", lab_mason:"බිත්ති බැඳීම (ව.අ)", lab_plaster:"කපරාදු (ව.අ)", lab_roof:"වහලය (ව.අ)", lab_tile:"ටයිල් ඇල්ලීම (ව.අ)", 
+                btn_done:"සුරකින්න (Save)", btn_reset:"දත්ත මුල සිට සකසන්න (Reset)",
+                
+                t_conc:"කොන්ක්‍රීට් ගණනය", l_type:"වර්ගය", l_len:"දිග (අඩි)", l_wid:"පළල (අඩි)", l_thick:"ඝනකම (අඟල්)", t_steel:"යකඩ කම්බි විස්තර", l_size:"කම්බි වර්ගය", l_space:"දැලේ පරතරය (අඟල්)", l_bars:"කම්බි ගණන (NOS)", chk_labor:"වැඩ කුලිය එකතු කරන්න", btn_calc:"ගණනය කරන්න", res_est:"ඇස්තමේන්තුව",
+                opt_slab:"Slab (ස්ලැබ්)", opt_beam:"Beam/Column (බීම්/කණු)", opt_base:"Base (පාදම)",
+
+                t_wall:"බිත්ති ගණනය", l_area:"මුළු බිත්ති වර්ගඵලය (Sq.ft)", l_b_type:"ගල් වර්ගය", opt_brick:"මැටි ගඩොල් (Red Brick)", opt_block:"සිමෙන්ති බ්ලොක් (Block)", chk_plas:"කපරාදුව (Plastering)",
+                t_roof:"වහලය සහ සිවිලිම", l_sheet_len:"ෂීට් එකක දිග (අඩි)", chk_ceil:"සිවිලිම (Ceiling)",
+                t_fin:"නිමාව (ටයිල්/තීන්ත)", l_t_size:"ටයිල් ප්‍රමාණය", l_p_type:"තීන්ත", opt_2coat:"2 වරක් (2 Coats)", opt_3coat:"3 වරක් (3 Coats)",
+                ft_tot:"මුළු ව්‍යාපෘති වියදම", ft_note:"(දළ ඇස්තමේන්තුව)",
+
+                // Output Labels
+                r_cem:"සිමෙන්ති", r_sand:"වැලි", r_met:"ගල් (Metal)", r_steel:"කම්බි (6m)", r_bind:"බයින්ඩින් කම්බි", r_lab:"වැඩ කුලිය",
+                r_brick:"ගඩොල්/බ්ලොක්", r_plas_mat:"කපරාදු බඩු", r_sheet:"ෂීට්", r_timber:"දැව (Timber)", r_acc:"ඇණ මුරිච්චි (10%)", r_ceil:"සිවිලිම", r_tile:"ටයිල්", r_grout:"Grout/සිමෙන්ති", r_paint:"තීන්ත",
+                u_bag:"කොට්ට", u_cube:"කියුබ්", u_bar:"කූරු", u_nos:"කැට", u_sqft:"Sq.ft"
+            },
+            en: {
+                nav_data:"Data", nav_conc:"Concrete", nav_wall:"Walls", nav_roof:"Roof", nav_finish:"Finish",
+                t_rates:"Market Rates", t_edit_msg:"(All Editable)", sub_mat:"Base Materials", sub_wall:"Bricks & Blocks", 
+                sub_steel:"Steel Bars (per 6m Rod)", // Changed to 6m
+                sub_fin:"Roof & Finish", sub_labor:"Labor Rates",
+                l_cement:"Cement (50kg)", l_sand:"Sand (Cube)", l_metal:"Metal (Cube)", l_rubble:"Rubble (Cube)", l_clay_brick:"Red Brick (1)", l_cem_block:"Cement Block (1)",
+                l_sheet_p:"Sheet Price (per ft)", l_timber:"Timber (per ft)", l_paint:"Paint (1 Liter)", l_tile:"Tile (per Sq.ft)",
+                lab_conc:"Concrete (Cube)", lab_mason:"Masonry (Sq.ft)", lab_plaster:"Plaster (Sq.ft)", lab_roof:"Roofing (Sq.ft)", lab_tile:"Tiling (Sq.ft)", 
+                btn_done:"Save & Close", btn_reset:"Reset Data",
+                
+                t_conc:"Concrete Calc", l_type:"Type", l_len:"Length (ft)", l_wid:"Width (ft)", l_thick:"Thickness (in)", t_steel:"Reinforcement", l_size:"Bar Size", l_space:"Grid Spacing (inch)", l_bars:"No. of Bars", chk_labor:"Include Labor", btn_calc:"Calculate", res_est:"Estimate",
+                opt_slab:"Slab", opt_beam:"Beam/Column", opt_base:"Base",
+
+                t_wall:"Wall Calc", l_area:"Wall Area (Sq.ft)", l_b_type:"Block Type", opt_brick:"Red Brick", opt_block:"Cement Block", chk_plas:"Include Plaster",
+                t_roof:"Roof & Ceiling", l_sheet_len:"Sheet Length (ft)", chk_ceil:"Include Ceiling",
+                t_fin:"Finishing", l_t_size:"Tile Size", l_p_type:"Paint Coats", opt_2coat:"2 Coats", opt_3coat:"3 Coats",
+                ft_tot:"Grand Total", ft_note:"(Estimated)",
+
+                r_cem:"Cement", r_sand:"Sand", r_met:"Metal", r_steel:"Steel Bars (6m)", r_bind:"Binding Wire", r_lab:"Labor",
+                r_brick:"Bricks/Blocks", r_plas_mat:"Plaster Mat.", r_sheet:"Sheets", r_timber:"Timber", r_acc:"Accessories", r_ceil:"Ceiling", r_tile:"Tiles", r_grout:"Grout/Cem", r_paint:"Paint",
+                u_bag:"Bags", u_cube:"Cubes", u_bar:"Bars", u_nos:"Nos", u_sqft:"Sq.ft"
+            },
+            ta: {
+                nav_data:"தரவு (Data)", nav_conc:"கான்கிரீட்", nav_wall:"சுவர்", nav_roof:"கூரை", nav_finish:"பூச்சு",
+                t_rates:"சந்தை விலைகள்", t_edit_msg:"(திருத்தக்கூடியது)", sub_mat:"மூலப்பொருட்கள்", sub_wall:"செங்கல் & பிளாக்", 
+                sub_steel:"இரும்பு கம்பி (6m)", // Changed to 6m
+                sub_fin:"கூரை & பூச்சு", sub_labor:"கூலி விபரம்",
+                l_cement:"சிமெண்ட்", l_sand:"மணல்", l_metal:"ஜல்லி", l_rubble:"கருங்கல்", l_clay_brick:"செங்கல்", l_cem_block:"பிளாக்",
+                l_sheet_p:"சீட் விலை (அடி)", l_timber:"மரம் (அடி)", l_paint:"பெயிண்ட் (லிட்டர்)", l_tile:"டைல்ஸ் (ச.அடி)",
+                lab_conc:"கான்கிரீட் (கியூப்)", lab_mason:"சுவர் (ச.அடி)", lab_plaster:"பூச்சு (ச.அடி)", lab_roof:"கூரை (ச.அடி)", lab_tile:"டைல்ஸ் (ச.அடி)", 
+                btn_done:"சேமி", btn_reset:"மீட்டமை (Reset)",
+                
+                t_conc:"கான்கிரீட்", l_type:"வகை", l_len:"நீளம் (அடி)", l_wid:"அகலம்", l_thick:"தடிமன்", t_steel:"இரும்பு விபரம்", l_size:"அளவு", l_space:"இடைவெளி (inch)", l_bars:"எண்ணிக்கை", chk_labor:"கூலி சேர்க்க", btn_calc:"கணக்கிடு", res_est:"மதிப்பீடு",
+                opt_slab:"ஸ்லாப் (Slab)", opt_beam:"பீம்/தூண்", opt_base:"அடித்தளம் (Base)",
+
+                t_wall:"சுவர்", l_area:"பரப்பளவு", l_b_type:"கல் வகை", opt_brick:"செங்கல்", opt_block:"பிளாக்", chk_plas:"பூச்சு",
+                t_roof:"கூரை & சீலிங்", l_sheet_len:"சீட் நீளம்", chk_ceil:"சீலிங் சேர்க்க",
+                t_fin:"வேலைப்பாடு", l_t_size:"டைல்ஸ் அளவு", l_p_type:"பெயிண்ட்", opt_2coat:"2 முறை", opt_3coat:"3 முறை",
+                ft_tot:"மொத்த செலவு", ft_note:"(மதிப்பீடு)",
+
+                r_cem:"சிமெண்ட்", r_sand:"மணல்", r_met:"ஜல்லி", r_steel:"கம்பி (6m)", r_bind:"கம்பி", r_lab:"கூலி",
+                r_brick:"கல்", r_plas_mat:"பூச்சு பொருள்", r_sheet:"சீட்", r_timber:"மரம்", r_acc:"மற்றவை", r_ceil:"சீலிங்", r_tile:"டைல்ஸ்", r_grout:"சிமெண்ட்", r_paint:"பெயிண்ட்",
+                u_bag:"பை", u_cube:"கியூப்", u_bar:"கம்பி", u_nos:"எண்", u_sqft:"ச.அடி"
+            }
+        },
+
+        // Helpers
+        g: (id) => parseFloat(document.getElementById(id).value) || 0,
+        t: (k) => app.dict[app.lang][k] || k,
+        fmt: (n) => n.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,'),
+        
+        tab: (id) => {
+            document.querySelectorAll('.tab-content').forEach(d => d.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            document.getElementById('nav_'+ (id === 'settings' ? 'rates' : id.substring(0,4))).classList.add('active');
+        },
+
+        uiUpdate: () => {
+            const type = document.getElementById('c_type').value;
+            const isGrid = (type === 'slab' || type === 'base');
+            document.getElementById('div_space').style.display = isGrid ? 'block' : 'none';
+            document.getElementById('div_bars').style.display = isGrid ? 'none' : 'block';
+            if(!isGrid && document.getElementById('c_th').value < 8) document.getElementById('c_th').value = 12;
+        },
+
+        changeLanguage: () => {
+            app.lang = document.getElementById('langSelect').value;
+            document.querySelectorAll('[data-t]').forEach(el => {
+                const k = el.getAttribute('data-t');
+                if(el.tagName === 'INPUT') el.placeholder = app.t(k);
+                else el.innerText = app.t(k);
+            });
+            // Clear results to avoid language mix
+            document.querySelectorAll('.result-box').forEach(b => b.style.display = 'none');
+            app.totals = {conc:0, wall:0, roof:0, fin:0};
+            document.getElementById('g_total').innerText = "0.00";
+        },
+
+        row: (lbl, qty, unit, cost) => `
+            <div class="result-row">
+                <div class="res-label"><span>${app.t(lbl)}</span><span class="res-sub">${qty} ${app.t(unit)}</span></div>
+                <span class="cost">${app.fmt(cost)}</span>
+            </div>`,
+
+        // Calculation Logic
+        calc: (mode) => {
+            let html = '';
+            let total = 0;
+
+            if (mode === 'conc') {
+                const L = app.g('c_len'), W = app.g('c_wid'), D = app.g('c_th')/12;
+                if(!L) return;
+                
+                // Volume
+                const vol = L * (document.getElementById('c_type').value === 'slab' ? W : 1) * D; 
+                const dry = vol * 1.54;
+                const cem = (dry/7)/1.25; 
+                const sand = (dry*2/7)/100;
+                const met = (dry*4/7)/100;
+                
+                // Steel Calculation (Updated for 6m)
+                // 6m = 19.68 feet. Using 19.6 for effective length safety
+                const ROD_LEN_FT = 19.6; 
+
+                const barSize = document.getElementById('s_size').value;
+                const isGrid = document.getElementById('div_space').style.display !== 'none';
+                let bars = 0;
+                
+                if(isGrid) {
+                    const sp = app.g('s_space')/12; // spacing in feet
+                    // Total linear length required divided by 6m equivalent in feet
+                    const totalLen = ((L/sp)*W + (W/sp)*L);
+                    bars = Math.ceil(totalLen / ROD_LEN_FT);
+                } else {
+                    const totalLen = L * app.g('s_count');
+                    bars = Math.ceil(totalLen / ROD_LEN_FT);
+                }
+                
+                const c_cem = Math.ceil(cem) * app.g('rp_cement');
+                const c_snd = sand * app.g('rp_sand');
+                const c_met = met * app.g('rp_metal');
+                const c_st = bars * app.g('rp_st_'+barSize);
+                
+                html += app.row('r_cem', Math.ceil(cem), 'u_bag', c_cem);
+                html += app.row('r_sand', sand.toFixed(2), 'u_cube', c_snd);
+                html += app.row('r_met', met.toFixed(2), 'u_cube', c_met);
+                html += app.row('r_steel', bars, 'u_bar', c_st);
+
+                if(document.getElementById('c_lab_on').checked) {
+                    const c_lab = vol * app.g('rl_conc');
+                    html += app.row('r_lab', vol.toFixed(1), 'u_cube', c_lab);
+                    total += c_lab;
+                }
+                total += c_cem + c_snd + c_met + c_st;
+            }
+
+                        if (mode === 'wall') {
+                const area = app.g('w_area');
+                const isBrick = document.getElementById('w_type').value === 'brick';
+                
+                // --- 1. බිත්ති බැඳීමට (Masonry) ---
+                const count = Math.ceil(area * (isBrick ? 14 : 1.3)); 
+                const c_unit = count * (isBrick ? app.g('rp_brick_clay') : app.g('rp_brick_cem'));
+                
+                // බිත්ති බැඳීමට මොටාර් (Mortar)
+                const bags = area / (isBrick ? 70 : 140);
+                const s_cube = area / (isBrick ? 1100 : 2000);
+                
+                let c_cem = Math.ceil(bags) * app.g('rp_cement');
+                let c_snd = s_cube * app.g('rp_sand');
+                
+                // --- ප්‍රතිඵල පෙන්වීම (Wall Section) ---
+                html += `<div style="margin-bottom:5px; font-weight:bold; color:#94a3b8; font-size:0.8rem; border-bottom:1px solid #334155; padding-bottom:2px;">බිත්ති බැඳීම (Masonry)</div>`;
+                html += app.row('r_brick', count, 'u_nos', c_unit);
+                html += app.row('r_cem', Math.ceil(bags), 'u_bag', c_cem);
+                html += app.row('r_sand', s_cube.toFixed(2), 'u_cube', c_snd);
+                
+                total += c_unit + c_cem + c_snd;
+
+                // --- 2. කපරාරුව (Plastering) ---
+                if(document.getElementById('w_plas_on').checked) {
+                    // කපරාරු බඩු (Plaster Materials)
+                    // සිමෙන්ති: බෑග් 1ක් වර්ග අඩි 250කට ( දළ වශයෙන් )
+                    const p_bags = Math.ceil(area/250); 
+                    // වැලි: කියුබ් 1ක් වර්ග අඩි 1000කට ( දළ වශයෙන් )
+                    const p_sand_qty = (area/1000);     
+
+                    const p_cem_cost = p_bags * app.g('rp_cement');
+                    const p_snd_cost = p_sand_qty * app.g('rp_sand');
+                    
+                    // වෙන් කර පෙන්වීමට මාතෘකාවක්
+                    html += `<div style="margin:10px 0 5px 0; font-weight:bold; color:#94a3b8; font-size:0.8rem; border-bottom:1px solid #334155; padding-bottom:2px;">${app.t('chk_plas')} (Plastering)</div>`;
+                    
+                    html += app.row('r_cem', p_bags, 'u_bag', p_cem_cost);
+                    html += app.row('r_sand', p_sand_qty.toFixed(2), 'u_cube', p_snd_cost);
+                    
+                    total += p_cem_cost + p_snd_cost;
+                }
+
+                // --- 3. වැඩ කුලිය (Labor) ---
+                if (document.getElementById('w_lab_on').checked) {
+                    let lab_mason = area * app.g('rl_mason'); // බැඳීමට
+                    let lab_plaster = document.getElementById('w_plas_on').checked ? (area * app.g('rl_plaster')) : 0; // කපරාරුවට
+                    
+                    let total_lab = lab_mason + lab_plaster;
+                    
+                    html += `<div style="margin-top:10px; border-top:1px dashed #334155;"></div>`;
+                    html += app.row('r_lab', area, 'u_sqft', total_lab);
+                    total += total_lab;
+                }
+            }
+
+
+            if (mode === 'roof') {
+                const area = app.g('r_area');
+                const len = parseFloat(document.getElementById('r_len').value);
+                const sheets = Math.ceil(area / (len * 2.3)); 
+                
+                const c_sht = sheets * len * app.g('rp_sheet_ft');
+                const c_tim = (area * 1.6) * app.g('rp_timber_ft'); 
+                const c_acc = (c_sht + c_tim) * 0.10;
+                
+                html += app.row('r_sheet', sheets, 'u_nos', c_sht);
+                html += app.row('r_timber', (area*1.6).toFixed(0), 'ft', c_tim);
+                html += app.row('r_acc', '10%', '', c_acc);
+                
+                total += c_sht + c_tim + c_acc;
+
+                if(document.getElementById('r_ceil_on').checked) {
+                    const c_ceil = area * 220; 
+                    html += app.row('r_ceil', area, 'u_sqft', c_ceil);
+                    total += c_ceil;
+                }
+                
+                if(document.getElementById('r_lab_on').checked) {
+                    const l = area * app.g('rl_roof');
+                    html += app.row('r_lab', area, 'u_sqft', l);
+                    total += l;
+                }
+            }
+
+            if (mode === 'fin') {
+                const area = app.g('f_area');
+                
+                const c_tile = (area * 1.1) * app.g('rp_tile_sq');
+                const c_cem = Math.ceil(area/200) * app.g('rp_cement');
+                
+                const coats = parseInt(document.getElementById('f_paint_coat').value);
+                const coverage = coats === 2 ? 120 : 90; 
+                const liters = Math.ceil(area / coverage);
+                const c_pnt = liters * app.g('rp_paint_l');
+
+                html += app.row('r_tile', area, 'u_sqft', c_tile);
+                html += app.row('r_grout', Math.ceil(area/200), 'u_bag', c_cem);
+                html += app.row('r_paint', liters, 'L', c_pnt);
+                
+                total += c_tile + c_cem + c_pnt;
+
+                if(document.getElementById('f_lab_on').checked) {
+                    const l = area * app.g('rl_tile'); 
+                    html += app.row('r_lab', area, 'u_sqft', l);
+                    total += l;
+                }
+            }
+
+            document.getElementById('body_'+mode).innerHTML = html;
+            document.getElementById('tot_'+mode).innerText = app.fmt(total);
+            document.getElementById('res_'+mode).style.display = 'block';
+            
+            app.totals[mode] = total;
+            document.getElementById('g_total').innerText = app.fmt(app.totals.conc + app.totals.wall + app.totals.roof + app.totals.fin);
+        },         // ... (app.calc function එකට පහළින් මෙය paste කරන්න) ...
+
+        downloadPDF: () => {
+            // 1. Material Summary Object (බඩු එකතුව තබා ගැනීමට)
+            let matSum = { 
+                cement:0, sand:0, metal:0, rubble:0, 
+                brick:0, block:0, 
+                steel6:0, steel10:0, steel12:0, steel16:0, steel20:0, steel25:0,
+                paint:0, tile:0, sheets:0, timber:0 
+            };
+            
+            // Helper to format currency
+            const fmt = (n) => "Rs. " + n.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
+
+            // --- Calculation Logic for PDF (Re-running math to get precise totals) ---
+            
+            // A. CONCRETE
+            let htmlConc = '';
+            let costConc = 0;
+            const cL = app.g('c_len'), cW = app.g('c_wid'), cTh = app.g('c_th')/12;
+            if(cL > 0) {
+                const vol = cL * (document.getElementById('c_type').value === 'slab' ? cW : 1) * cTh;
+                const dry = vol * 1.54;
+                const cem = Math.ceil((dry/7)/1.25);
+                const sand = (dry*2/7)/100;
+                const met = (dry*4/7)/100;
+                
+                // Steel
+                const barSize = document.getElementById('s_size').value;
+                const isGrid = document.getElementById('div_space').style.display !== 'none';
+                let bars = 0;
+                if(isGrid) {
+                    bars = Math.ceil(((cL/(app.g('s_space')/12)*cW) + (cW/(app.g('s_space')/12)*cL)) / 19.6);
+                } else {
+                    bars = Math.ceil((cL * app.g('s_count')) / 19.6);
+                }
+
+                // Add to Summary
+                matSum.cement += cem;
+                matSum.sand += sand;
+                matSum.metal += met;
+                matSum['steel'+barSize] += bars;
+
+                let l_cost = document.getElementById('c_lab_on').checked ? (vol * app.g('rl_conc')) : 0;
+                let m_cost = (cem*app.g('rp_cement')) + (sand*app.g('rp_sand')) + (met*app.g('rp_metal')) + (bars*app.g('rp_st_'+barSize));
+                costConc = m_cost + l_cost;
+
+                htmlConc = `
+                    <tr><td>${app.t('r_cem')} (${cem} bags)</td><td style="text-align:right">${fmt(cem*app.g('rp_cement'))}</td></tr>
+                    <tr><td>${app.t('r_sand')} (${sand.toFixed(2)} cube)</td><td style="text-align:right">${fmt(sand*app.g('rp_sand'))}</td></tr>
+                    <tr><td>${app.t('r_met')} (${met.toFixed(2)} cube)</td><td style="text-align:right">${fmt(met*app.g('rp_metal'))}</td></tr>
+                    <tr><td>${app.t('r_steel')} (${bars} bars)</td><td style="text-align:right">${fmt(bars*app.g('rp_st_'+barSize))}</td></tr>
+                    ${l_cost > 0 ? `<tr><td>${app.t('r_lab')}</td><td style="text-align:right">${fmt(l_cost)}</td></tr>` : ''}
+                    <tr style="font-weight:bold; background:#f1f5f9"><td colspan="2" style="text-align:right">Total: ${fmt(costConc)}</td></tr>
+                `;
+            }
+
+            // B. WALLS
+            let htmlWall = '';
+            let costWall = 0;
+            const wArea = app.g('w_area');
+            if(wArea > 0) {
+                const isBrick = document.getElementById('w_type').value === 'brick';
+                const count = Math.ceil(wArea * (isBrick ? 14 : 1.3));
+                const w_bags = Math.ceil(wArea / (isBrick ? 70 : 140));
+                const w_sand = wArea / (isBrick ? 1100 : 2000);
+                
+                // Add to Summary (Wall)
+                if(isBrick) matSum.brick += count; else matSum.block += count;
+                matSum.cement += w_bags;
+                matSum.sand += w_sand;
+
+                let w_cost = (count * (isBrick ? app.g('rp_brick_clay') : app.g('rp_brick_cem'))) + 
+                             (w_bags * app.g('rp_cement')) + (w_sand * app.g('rp_sand'));
+                
+                htmlWall += `<tr><td>${isBrick?app.t('opt_brick'):app.t('opt_block')} (${count})</td><td style="text-align:right">${fmt(count * (isBrick ? app.g('rp_brick_clay') : app.g('rp_brick_cem')))}</td></tr>`;
+
+                // Plastering
+                if(document.getElementById('w_plas_on').checked) {
+                    const p_bags = Math.ceil(wArea/250);
+                    const p_sand = wArea/1000;
+                    matSum.cement += p_bags;
+                    matSum.sand += p_sand;
+                    w_cost += (p_bags * app.g('rp_cement')) + (p_sand * app.g('rp_sand'));
+                    htmlWall += `<tr><td>Plaster Material</td><td style="text-align:right">${fmt((p_bags * app.g('rp_cement')) + (p_sand * app.g('rp_sand')))}</td></tr>`;
+                }
+
+                // Labor
+                if(document.getElementById('w_lab_on').checked) {
+                    let lab = wArea * app.g('rl_mason');
+                    if(document.getElementById('w_plas_on').checked) lab += (wArea * app.g('rl_plaster'));
+                    w_cost += lab;
+                    htmlWall += `<tr><td>${app.t('r_lab')}</td><td style="text-align:right">${fmt(lab)}</td></tr>`;
+                }
+                costWall = w_cost;
+                htmlWall += `<tr style="font-weight:bold; background:#f1f5f9"><td colspan="2" style="text-align:right">Total: ${fmt(costWall)}</td></tr>`;
+            }
+
+            // C. ROOF
+            let htmlRoof = '';
+            let costRoof = 0;
+            const rArea = app.g('r_area');
+            if(rArea > 0) {
+                const len = parseFloat(document.getElementById('r_len').value);
+                const sheets = Math.ceil(rArea / (len * 2.3));
+                const timber = rArea * 1.6;
+                
+                matSum.sheets += sheets;
+                matSum.timber += timber;
+
+                let r_cost = (sheets * len * app.g('rp_sheet_ft')) + (timber * app.g('rp_timber_ft'));
+                r_cost += r_cost * 0.10; // Accessories
+
+                htmlRoof += `<tr><td>${app.t('r_sheet')} (${sheets})</td><td style="text-align:right">${fmt(sheets * len * app.g('rp_sheet_ft'))}</td></tr>`;
+                htmlRoof += `<tr><td>${app.t('r_timber')} (${timber.toFixed(0)} ft)</td><td style="text-align:right">${fmt(timber * app.g('rp_timber_ft'))}</td></tr>`;
+
+                if(document.getElementById('r_ceil_on').checked) {
+                   r_cost += (rArea * 220); // Basic ceiling calc
+                   htmlRoof += `<tr><td>${app.t('r_ceil')}</td><td style="text-align:right">${fmt(rArea * 220)}</td></tr>`;
+                }
+                if(document.getElementById('r_lab_on').checked) {
+                    const l = rArea * app.g('rl_roof');
+                    r_cost += l;
+                    htmlRoof += `<tr><td>${app.t('r_lab')}</td><td style="text-align:right">${fmt(l)}</td></tr>`;
+                }
+                costRoof = r_cost;
+                htmlRoof += `<tr style="font-weight:bold; background:#f1f5f9"><td colspan="2" style="text-align:right">Total: ${fmt(costRoof)}</td></tr>`;
+            }
+
+            // D. FINISH
+            let htmlFin = '';
+            let costFin = 0;
+            const fArea = app.g('f_area');
+            if(fArea > 0) {
+                const coats = parseInt(document.getElementById('f_paint_coat').value);
+                const liters = Math.ceil(fArea / (coats === 2 ? 120 : 90));
+                const t_cem = Math.ceil(fArea/200);
+                
+                matSum.paint += liters;
+                matSum.tile += fArea; // assuming all tile
+                matSum.cement += t_cem;
+
+                let f_cost = (fArea * 1.1 * app.g('rp_tile_sq')) + (t_cem * app.g('rp_cement')) + (liters * app.g('rp_paint_l'));
+                
+                htmlFin += `<tr><td>${app.t('r_tile')}</td><td style="text-align:right">${fmt(fArea * 1.1 * app.g('rp_tile_sq'))}</td></tr>`;
+                htmlFin += `<tr><td>${app.t('r_paint')} (${liters} L)</td><td style="text-align:right">${fmt(liters * app.g('rp_paint_l'))}</td></tr>`;
+                
+                if(document.getElementById('f_lab_on').checked) {
+                    const l = fArea * app.g('rl_tile');
+                    f_cost += l;
+                    htmlFin += `<tr><td>${app.t('r_lab')}</td><td style="text-align:right">${fmt(l)}</td></tr>`;
+                }
+                costFin = f_cost;
+                htmlFin += `<tr style="font-weight:bold; background:#f1f5f9"><td colspan="2" style="text-align:right">Total: ${fmt(costFin)}</td></tr>`;
+            }
+
+            // --- BUILD PDF CONTENT ---
+            const date = new Date().toLocaleDateString();
+            
+            // Grand Material List
+            let matListHTML = '';
+            if(matSum.cement > 0) matListHTML += `<li><b>Cement (50kg):</b> ${matSum.cement} Bags</li>`;
+            if(matSum.sand > 0) matListHTML += `<li><b>Sand:</b> ${matSum.sand.toFixed(2)} Cubes</li>`;
+            if(matSum.metal > 0) matListHTML += `<li><b>Metal (Gal):</b> ${matSum.metal.toFixed(2)} Cubes</li>`;
+            if(matSum.brick > 0) matListHTML += `<li><b>Bricks:</b> ${matSum.brick} Nos</li>`;
+            if(matSum.block > 0) matListHTML += `<li><b>Blocks:</b> ${matSum.block} Nos</li>`;
+            if(matSum.sheets > 0) matListHTML += `<li><b>Roof Sheets:</b> ${matSum.sheets} Nos</li>`;
+            if(matSum.timber > 0) matListHTML += `<li><b>Timber:</b> ${matSum.timber.toFixed(0)} ft</li>`;
+            if(matSum.tile > 0) matListHTML += `<li><b>Tiles:</b> ${matSum.tile} Sq.ft area</li>`;
+            if(matSum.paint > 0) matListHTML += `<li><b>Paint:</b> ${matSum.paint} Liters</li>`;
+            // Steel loop
+            [6,10,12,16,20,25].forEach(s => {
+                if(matSum['steel'+s] > 0) matListHTML += `<li><b>Steel ${s}mm:</b> ${matSum['steel'+s]} Bars</li>`;
+            });
+
+            // Final HTML Structure
+            const element = document.createElement('div');
+            element.innerHTML = `
+                <div style="font-family: sans-serif; padding: 20px; color: #1e293b;">
+                    <div style="text-align:center; margin-bottom:20px; border-bottom:2px solid #f59e0b; padding-bottom:10px">
+                        <h1 style="margin:0; color:#0f172a">ESTIMATOR PRO</h1>
+                        <p style="margin:5px 0; color:#64748b">Project Estimate Receipt</p>
+                        <small>${date}</small>
+                    </div>
+
+                    ${costConc > 0 ? `<h3 style="background:#e2e8f0; padding:5px; margin-top:15px">Concrete Works</h3><table style="width:100%; font-size:0.9rem; border-collapse:collapse">${htmlConc}</table>` : ''}
+                    
+                    ${costWall > 0 ? `<h3 style="background:#e2e8f0; padding:5px; margin-top:15px">Wall Construction</h3><table style="width:100%; font-size:0.9rem; border-collapse:collapse">${htmlWall}</table>` : ''}
+                    
+                    ${costRoof > 0 ? `<h3 style="background:#e2e8f0; padding:5px; margin-top:15px">Roofing</h3><table style="width:100%; font-size:0.9rem; border-collapse:collapse">${htmlRoof}</table>` : ''}
+                    
+                    ${costFin > 0 ? `<h3 style="background:#e2e8f0; padding:5px; margin-top:15px">Finishing</h3><table style="width:100%; font-size:0.9rem; border-collapse:collapse">${htmlFin}</table>` : ''}
+
+                    <div style="margin-top:30px; border:2px solid #334155; padding:15px; border-radius:8px;">
+                        <h3 style="margin-top:0; color:#dc2626; border-bottom:1px solid #ccc; padding-bottom:5px;">GRAND MATERIAL SUMMARY</h3>
+                        <p style="font-size:0.8rem; color:#64748b; margin-bottom:10px">Total materials required for the entire project.</p>
+                        <ul style="column-count: 2; font-size: 0.9rem; line-height:1.6">
+                            ${matListHTML || 'No materials calculated.'}
+                        </ul>
+                    </div>
+
+                    <div style="margin-top:20px; text-align:right; font-size:1.5rem; font-weight:bold; color:#0f172a">
+                        Total Est: ${fmt(costConc + costWall + costRoof + costFin)}
+                    </div>
+                </div>
+            `;
+
+            // Config and Save
+            const opt = {
+                margin:       0.5,
+                filename:     'Estimator_Pro_Receipt.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2 },
+                jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+
+    };
+
+    // Initialize
+    app.changeLanguage();
+    app.uiUpdate();
+</script>
+
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js')
+                .then(reg => console.log('SW Registered'))
+                .catch(err => console.log('SW Fail', err));
+        });
+    }
+</script>
+
+</body>
+</html>
